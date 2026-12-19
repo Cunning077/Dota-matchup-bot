@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+    <meta charset="UTF-8" />
+    <title>Start Match</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background: #f1f3f8;
+            --primary-text: #121214;
+            --secondary-text: #4e4b51;
+            --panel: #ffffff;
+            --border: #dce1e9;
+            --green: #d0f0c0;
+            --hard-green: #237a43;
+            --red: #f69697;
+            --hard-red: #ee6b6e;
+            --alied-back: #eaf5ee;
+            --enemy-back: #fbecee;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: var(--background);
+            color: var(--primary-text);
+        }
+        
+        .app-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            min-height: calc(100vh - 80px);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas:
+                'allied         enemy'
+                'controls       controls'
+                'recommendations analysis'
+                'recommendations items';
+            grid-template-rows: auto auto auto 1fr;
+            gap: 20px;
+            padding: 24px;
+        }
+
+        .allied {
+            grid-area: allied;
+            background: var(--allied-back);
+        }
+        .enemy {
+            grid-area: enemy;
+            background: var(--enemy-back);
+        }
+        .draft-controls {
+            grid-area: controls
+        }
+        .recommendations {
+            grid-area: recommendations;
+        }
+        .analysis {
+            grid-area: analysis;
+        }
+        .items {
+            grid-area: items;
+        }
+        .panel,
+        .team-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        h2 {
+            margin: 0 0 20px 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .allied h2 {
+            color: var(--hard-green);
+        }
+        .enemy h2 {
+            color: var(--hard-red);
+        }
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .hero-slot {
+            aspect-ratio: 1 / 1.2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 32px;
+            color: var(--secondary-text);
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+        .hero-slot:hover {
+            transform: translateY(-3px);
+            border-color: var(--hard-red);
+            box-shadow: var(--shadow);
+        }
+        .hero-slot.filled {
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow: hidden;
+            padding: 0;
+            min-width: 0;
+        }
+        .hero-slot img {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+        }
+        .hero-slot.filled span {
+            font-size: 13px;
+            font-weight: 500;
+            padding: 10px 4px;
+        }
+        .draft-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px
+        }
+        .draft-controls select {
+            flex: 1;
+            padding: 14px;
+            font-family: inherit;
+            font-size: 16px;
+            background: var(--background);
+            color: var(--primary-text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        #analyze {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, #ee6b63, #b3262d);
+            color: var(--secondary-text);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #analyze:hover {
+            filter: brightness(1.1);
+        }
+        #hero-modal {
+            width: 1000px;
+            max-width: 90vw;
+            max-height: 85vh;
+            padding:  24px;
+            background: var(--panel);
+            color: var(--primary-text);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+        #hero-modal::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .modal-header h2 {
+            margin: 0;
+        }
+        #close-modal {
+            background: transparent;
+            border: none;
+            color: var(--primary-text);
+            font-size: 28px;
+            cursor: pointer;
+        }
+        #hero-search {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 16px;
+            background: var(--background);
+            color: var(--primary-text);
+            border: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 16px;
+        }
+        #hero-list {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fill, minmax(110px, 1fr)
+            );
+            gap: 12px;
+        }
+        .hero-option {
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            overflow: hidden;
+            background: var(--background);
+            color: var(--primary-text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transitions: 0.15 ease;
+        }
+        .hero-option img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+        .hero-option span {
+            width: 100%;
+            padding 10px 4px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .hero-option:hover {
+            transform; translateY(-3px);
+            border-color: var(--hard-red);
+            box-shadow: var(--shadow);
+        }
+        .recommendations-header h2 {
+            margin-bottom: 6px;
+        }
+
+        .recommendations-header p {
+            color: var(--secondary-text);
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        #recommendation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .recommendation-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: 0.2s ease;
+        }
+
+        .recommendation-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .recommendation-card.best-pick {
+            background: #f5faf6;
+            border-color: #9ac9aa;
+        }
+        .recommendation-card.picks {
+            background: #f5faf6;
+        }
+
+        .recommendation-top {
+            display: grid;
+            grid-template-columns: auto 100px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .hero-rank {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--secondary-text);
+        }
+
+        .recommendation-image {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .recommendation-info h3 {
+            font-size: 20px;
+            margin: 0 0 8px;
+        }
+
+        .hero-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .hero-tags span {
+            background: var(--background);
+            color: var(--secondary-text);
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+        }
+
+        .recommendation-score {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .recommendation-score strong {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--hard-green);
+        }
+
+        .recommendation-score span {
+            font-size: 12px;
+            color: var(--secondary-text);
+        }
+
+        .recommendation-description {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--secondary-text);
+            margin: 0;
+        }
+
+        .hero-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .metric {
+            display: grid;
+            grid-template-columns: 130px minmax(0, 1fr) 40px;
+            align-items: center;
+            gap: 12px;
+            font-size: 12px;
+            color: var(--secondary-text);
+        }
+
+        .metric span:last-child {
+            text-align: right;
+        }
+
+        .progress-track {
+            height: 7px;
+            background: var(--background);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #48966a;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }  
+</style>
+</head>
+<body>
+    <div class='app-layout'>
+        <main class='dashboard'>
+            <section class='team-panel allied'>
+                <h2>Allied Team</h2>
+                <div class='hero-grid' id='allied-hero'>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                </div>
+            </section>
+            <section class='team-panel enemy'>
+                <h2>Enemy Team</h2>
+                <div class='hero-grid' id='enemy-hero'>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                    <button class='hero-slot'>+</button>
+                </div>
+            </section>
+            <section class='draft-controls'>
+                <select id='position'>
+                    <option value='1'>Carry</option>
+                    <option value='2'>Mid</option>
+                    <option value='3'>Offlane</option>
+                    <option value='4'>Soft Support</option>
+                    <option value='5'>Hard Support</option>
+                </select>
+                <button id='analyze'>Analyze Draft</button>
+            </section>
+            <section class='panel recommendations'>
+                <div class='recommendations-header'>
+                    <h2>Hero Recommendations</h2>
+                    <p>Best picks for selected position</p>
+                </div>
+                <div id='recommendation-list'>
+                    <div class='recommendation-card best-pick'>
+                        <div class='recommendation-top'>
+                            <span class='hero-rank'>#1</span>
+                            <img
+                                class='recommendation-image'
+                                src='https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/oracle.png'
+                                alt='Oracle'
+                            >
+                            <div class='recommendation-info'>
+                                <h3>Oracle</h3>
+                                <div class='hero-tags'>
+                                    <span>Dispel</span>
+                                    <span>Sustain</span>
+                                </div>
+                            </div>
+                            <div class='recommendation-score'>
+                                <strong>94%</strong>
+                                <span>Draft Fit</span>
+                            </div>
+                        </div>
+
+
+
+                        <p class='recommendation-description'>
+                            Strong defensive dispels and sustain for your allied cores
+                        </p>
+                        <div class='hero-metrics'>
+                            <div class='metric'>
+                                <span>Counter potential</span>
+                                <div class='progress-track'>
+                                    <div class='progress-fill'
+                                         style='width: 96%'>
+                                    </div>
+                                </div>
+                                <span>96%</span>
+                            </div>
+                            <div class='metric'>
+                                <span>Team Synergy</span>
+                                <div class='progress-track'>
+                                    <div class='progress-fill'
+                                         style='width: 96%'>
+                                    </div>
+                                </div>
+                                <span>96%</span>
+                            </div>
+                            <div class='metric'>
+                                <span>Role Suitability</span>
+                                <div class='progress-track'>
+                                    <div class='progress-fill'
+                                         style='width: 96%'>
+                                    </div>
+                                </div>
+                                <span>96%</span>
+                            </div>    
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class='panel analysis'>
+                <h2>Draft Analysis</h2>
+            </section>
+            <section class='panel items'>
+                <h2>Item Recommendations</h2>
+            </section>
+        </main>
+    </div>
+    <dialog id='hero-modal'>
+        <div class='modal-header'>
+            <h2>Select Hero</h2>
+            <button id='close-modal'>&times;</button>
+        </div>
+        <input
+            type='search'
+            id='hero-search'
+            placeholder='Search Heroes...'
+        >
+        <div id='hero-list'></div>
+    </dialog>
+</body>
+
+<script>
+const modal = document.getElementById("hero-modal"); //register modals
+const heroList = document.getElementById("hero-list"); //register hero_list
+const imageBase = 'https://cdn.cloudflare.steamstatic.com'; //link to retrive images
+const searchInput = document.getElementById("hero-search"); //register hero search elemtn
+const recommendationList = document.getElementById('recommendation-list'); //register recommendation list
+
+let activeSlot = null;
+
+//each modal opens select hero page
+document.querySelectorAll(".hero-slot").forEach(slot => {
+    slot.addEventListener("click", ()=> {
+        activeSlot = slot;
+        modal.showModal();
+    });
+});
+
+//Close modal button works
+document.getElementById('close-modal')
+    .addEventListener("click", () => {
+        modal.close();
+    });
+
+//sets a selected hero to active slot
+function selectHero(hero) {
+    if (!activeSlot) return;
+    activeSlot.replaceChildren();
+    const image = document.createElement('img');
+    image.src = imageBase + hero.img;
+    image.alt = hero.localized_name;
+    const name = document.createElement('span');
+    name.textContent = hero.localized_name;
+    activeSlot.append(image, name)
+    activeSlot.dataset.heroId = hero.id;
+    activeSlot.classList.add('filled');
+    modal.close();
+}
+
+//generate tile for each hero
+function renderHeroes(heroArray) {
+    heroList.replaceChildren();
+    heroArray.forEach(hero => {
+        const card = document.createElement("button");
+        card.className = 'hero-option';
+        const image = document.createElement('img');
+        image.src = imageBase + hero.img;
+        image.alt = hero.localized_name;
+        image.loading = "lazy";
+        const name = document.createElement("span");
+        name.textContent = hero.localized_name;
+        card.append(image, name)
+        card.addEventListener("click", () => {
+            selectHero(hero);
+        });
+        heroList.appendChild(card);
+    });
+}
+
+//image and local name is added to heroPacket
+function renderRecommendations(heroPacket, isBestPick, rank) {
+    const card = document.createElement('div');
+    if (isBestPick) {
+        card.className = 'recommendation-card best-pick';
+    } else {
+        card.className = 'recommendation-card picks';
+    }
+
+    const topEl = document.createElement('div');
+    topEl.className = 'recommendation-top';
+    const rank1 = document.createElement('span');
+    rank1.className = 'hero-rank';
+    rank1.textContent = rank;
+    const image = document.createElement('img');
+    image.className = 'recommendation-image';
+    image.src = imageBase + heroPacket.img;
+    image.alt = heroPacket.name;
+
+    const info = document.createElement('div');
+    info.className = 'recommendation-info';
+    const name = document.createElement('h3');
+    name.textContent = heroPacket.name;
+    //skipping hero tags havent done that yet
+    info.appendChild(name);
+
+    const scoreEl = document.createElement('div');
+    scoreEl.className = 'recommendation-score';
+    const strong = document.createElement('strong');
+    strong.textContent = `${(heroPacket.score * 100).toFixed(1)}%`;
+    const span_t1 = document.createElement('span');
+    span_t1.textContent = 'Draft Fit';
+    scoreEl.append(strong, span_t1);
+
+    topEl.append(rank1, image, info, scoreEl);
+
+
+    const para = document.createElement('p');
+    para.className = 'recommendation-description';
+    para.textContent = 'In placeholder not done yet';
+
+    const metrics = document.createElement('div');
+    metrics.className = 'hero-metrics';
+
+    const iterArray = [
+        ['winrate', 'Counter Potential'],
+        ['synergy', 'Team Synergy'],
+        ['role-suitability', 'Role Suitability']
+    ]
+    for (let i=0; i < 3; i++) {
+        const mc = document.createElement('div');
+        mc.className = 'metric';
+        const span_t2 = document.createElement('span');
+        span_t2.textContent = iterArray[i][1];
+        const progressTrack = document.createElement('div');
+        progressTrack.className = 'progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        const value = heroPacket[iterArray[i][0]] * 100;
+        fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
+        const percentage = document.createElement('span');
+        percentage.textContent = `${value.toFixed(1)}%`;
+        progressTrack.appendChild(fill);
+        mc.append(span_t2, progressTrack, percentage);
+        metrics.appendChild(mc);
+    }
+    
+
+    card.append(topEl, para, metrics);
+    recommendationList.appendChild(card);
+}
+
+//retrieve hero data
+let heroes = [];
+async function loadHeroes() {
+    const response = await fetch(
+        'https://api.opendota.com/api/heroStats'
+    );
+    if (!response.ok) {
+        throw new Error("Failed to load heroes");
+    }
+    heroes = await response.json()
+    renderHeroes(heroes);
+}
+loadHeroes().catch(console.error);
+
+//handles filtering based on search
+function filterHeroes() {
+    const query = searchInput.value.toLowerCase().trim();
+    const filtered = heroes.filter(hero => {
+        const matchesName = hero.localized_name
+            .toLowerCase()
+            .includes(query);
+        return matchesName
+    });
+    renderHeroes(filtered);
+}
+searchInput.addEventListener("input", filterHeroes);
+
+//Given container returns the ids in it
+function getTeamHeroes(containerId) {
+    return Array.from(
+        document.querySelectorAll(
+            `#${containerId} .hero-slot`
+        )
+    )
+    .filter(slot => slot.dataset.heroId)
+    .map(slot => Number(slot.dataset.heroId));
+}
+
+async function sendDraft() {
+    const allies = getTeamHeroes('allied-hero');
+    const enemies = getTeamHeroes('enemy-hero');
+    const position = Number(document.getElementById("position").value);
+    const match_details = {
+        allies: allies,
+        enemies: enemies,
+        position: position
+    }
+    const response = await fetch("matches/startMatch", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(match_details)
+    });
+    if (!response.ok) {
+        console.error("Failed to analyze draft");
+        return;
+    }
+    const bestPicks = await response.json();
+    console.log(bestPicks);
+
+    const heroResponse = await fetch (
+        'https://api.opendota.com/api/heroStats'
+    );
+    if (!heroResponse.ok) {
+        throw new Error('Failed to load heroes');
+    }
+    heroes = await heroResponse.json()
+    recommendationList.replaceChildren();
+    bestPicks.forEach((packet, i) => {
+        const hero = heroes.find(h => h.id === packet.hero);
+        packet.img = hero.img;
+        packet.name = hero.localized_name;
+        renderRecommendations(packet, i === 0, i+1);
+        i++;
+    })
+
+}
+document.getElementById('analyze').addEventListener('click', sendDraft);
+</script>
+
+              
+
+
