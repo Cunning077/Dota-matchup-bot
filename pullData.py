@@ -7,13 +7,13 @@ import json
 def pullheros():
     url = 'https://api.opendota.com/api/heroes'
     response = requests.get(url)
-    print(response)
     response.raise_for_status()
-    heroes = response.json()
-    formatted = {}
-    for hDict in heroes:
-        formatted[hDict['localized_name'].lower()] = hDict['id']
-    print(formatted)
+    print(response.json())
+
+    return {
+        hero['localized_name'].lower(): hero['id']
+        for hero in response.json()
+    }
     
 def pullHeroData(hero):
     hero = hero.lower()
@@ -75,4 +75,30 @@ def pull_10k_matches():
     return matches
 
 def getTags():
-    response = ''
+    response = requests.get(
+        'https://api.opendota.com/api/heroStats',
+        timeout=30
+    )
+    response.raise_for_status()
+    heroes = response.json()
+    tags = {}
+    for hero in heroes:
+        tags[hero['id']] = hero['roles']
+    return tags
+
+def pull_basicHeroData():
+    response = requests.get(
+        'https://api.opendota.com/api/heroStats',
+        timeout=30
+    )
+    response.raise_for_status()
+    heroes = response.json()
+    formatted = {
+        hero['id']: {
+            'id': hero['id'],
+            'name': hero['localized_name'],
+            'img': hero['img'],
+        } for hero in heroes
+    }
+    return formatted
+
