@@ -1,67 +1,29 @@
+# Dota Drafting Bot
+A drafting bot that uses historic match data to evaluate and pick the best heroes to pick
 
-Dota bot leverages up-to-date match information to calculate different hero matchups in order to provide the potential best match counter.
+![Drafting Interface](assets/image1.png)
 
-Using [Open-Dota](https://docs.opendota.com/) the program pulls hero matchup win rates and simply chooses the best hero to match the current position and enemy hero pool.
+## Features
+- WebBased GUI interface
+- Includes all heroes
+- Produces best statistical pick
 
-![Bot Screenshot](assets/image0.jpeg)
+## What It Does
+Drafting bot uses 3 different components when deciding best picks: Counter potential,  Team synergy, and Role suitability. Counter synergy is found by getting every known heroes matchup ranking against each opponent player's hero and essentially just picking which of them is the highest. From there Team synergy is a static number that is to be refreshed weekly, which is just 10k matches and logging the winrate of each unique pair of heroes, comparing this to the heros avg winrate to find a advantage. The last section is a publicly supplied static number pulled from 'DotaBuff.com'. These together make a total score which the 3 best are returned and displayed for the user. 
 
-## **How to use**
- 1. Requirement
+In addition there is a early stage GSI interaction embedded into the process this tracks ingame data and is currently only configured to match hero lanes, This will be later used for an item recommendation algorithm.
 
-	 -  Git
-	 - Python3
-	 - A slack workspace where you can install apps
+## Why This
+Ive logged over 585 hours in dota and watch alot of pro matches i never understand how the commentators talk about matchups and stuff so i decided i would investigate how it worked and i originally created this project in crescent, it was a slack bot at the time so now its reconfigured to be a webhosted app.
 
- 2. Clone repo
+## How to use
+Unfortunatly i am quite broke and have made to many aws accounts so this will run through a exc which will host it all for you
 
-	 Run this to clone repo into a folder:
-	` git clone https://github.com/Cunning077/Dota-matchup-bot.git`  
+1. Download releases:
+Under releases search for Web-Version_V1.1 it is listed under tag
 
-3. Install dependencies
+2. Set download as exc:
+Depending on your os set the downloaded file as an executable
 
-	create a venv environment and then open it
-		` python3 -m venv .venv` 
-		`source .venv/bin/activate` 
-
-	This will install the necessary dependencies to run the bot
-		`pip install -r requirements.txt` 
-
-4. Create the slack app
-	- Now we have to create slack api tokens to do this navigate to [Slack API](https://api.slack.com/apps)
-
-	- Click the green button in the top right quadrant that says -
-	 "Create New App" .
-	 
-	 - Click the "create from manifest option", And ensure you have the JSON version selected then paste the contents of the 'manifest.json' file in the cloned repo, then select the workspace you want to use.
-
-	- From there navigate to your app and look for the socket mode section and ensure it is enabled
-
-	- Go to basic information and press "Generate token and scopes", Give it any name and click the "add scope" button
-
-	-Give it the "connections:write" scope, click generate
-
-5. Add token to bot
-	From here you need to create a .env file in the dota bot folder and paste the following tokens in this style:
-		
-		Token generated above:
-			SLACK_APP_TOKEN=your_token
-		
-		Token generated under OAuth & Permissions in the OAuth token section:
-			SLACK_BOT_TOKEN=your_token
-	
-6. Start the program
-		
-		Simply run:
-				` python app.py` 
-
-## Usage
-To start a match run 'Init match', this will initate the process.
-
-From there follow the instructions as listed, put in no more than 5 heroes and simply read the results
-
-
-
-
-
-
-
+## Notes
+For now ive turned the gsi off as it is in its early stages and isnt ready to be distributed especially since im not sure what the legality of it is. If you would like to use it clone this repo and simply turn on gsi and have it point to the local ip under {Ip}/gsi router. Enjoy the project ;)

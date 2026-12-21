@@ -10,4 +10,11 @@ router = APIRouter()
 async def receive_gsi(request: Request):
     gsi_data = await request.json()
     if gsi_data.get('player'):
-        message = game_state.convertRawGsi(gsi_data)
+        game_state.convertRawGsi(gsi_data)
+
+@router.post('/updates')
+def checkUpdates():
+    updates = game_state.pending_updates.copy()
+    game_state.pending_updates.clear()
+
+    return {'updates': updates}

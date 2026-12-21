@@ -736,6 +736,32 @@ function getTeamHeroes(containerId) {
     .map(slot => Number(slot.dataset.heroId));
 }
 
+let gsiInterval = null;
+
+async function startMatch() {
+    if (gsiInterval !== null) return;
+    pingGsi()
+    gsiInterval = setInterval(pingGsi, 1000);
+}
+
+function stopGsiPolling() {
+    clearInterval(gsiInterval);
+    gsiInterval = null;
+}
+
+async function pingGsi() {
+    try {
+        const response = await fetch('/updates');
+        if (!response.ok) {
+            throw new Error('Failed to retrieve GSI Update');
+        }
+        const packet = await response.json();
+        console.log(packet);
+    } catch (error) {
+        console.error(error)
+    }
+}
+
 async function sendDraft() {
     const allies = getTeamHeroes('allied-hero');
     const enemies = getTeamHeroes('enemy-hero');
@@ -756,6 +782,9 @@ async function sendDraft() {
         console.error("Failed to analyze draft");
         return;
     }
+    const analyze_btn = document.getElementById('analyze');
+    analyze_btn.textContent = 'Start Match'; // gonna start pinging gsi router
+    analyze_btn.addEventListener('click', startMatch);
     const bestPicks = await response.json();
     console.log(bestPicks);
 

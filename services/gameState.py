@@ -7,6 +7,7 @@ class GameState:
         self.enemies = {}
         self.polling_pos = False
         self.secTick = False
+        self.pending_updates = {}
 
     def convertRawGsi(self, gsi_data):
         self.game_time = gsi_data.get("map", {}).get("clock_time")
@@ -37,7 +38,11 @@ class GameState:
                 print(self.enemies)
                 self.polling_pos = False
                 self.secTick = False
-                return {'status': 'Snd Upd', 'update': 'pred_lanes'}
+                self.pending_updates = {
+                    'update_type': 'lanes_update',
+                    'allies': self.allies,
+                    'enemies': self.enemies
+                }
             if self.secTick:
                 allied_data, enemies_data = self.update_minimap(gsi_data)
                 print(allied_data)
@@ -57,7 +62,7 @@ class GameState:
             self.polling_pos = True
         if self.secTick:
             self.secTick = False
-        return {'status': None}
+
 
     def update_minimap(self, gsi_data):
         allied_data = {}
@@ -129,5 +134,6 @@ class GameState:
                     continue
                 lane = max(time_spent, key=time_spent.get)
                 team[hero] = {'lane': lane}
+
 
 game_state = GameState()
